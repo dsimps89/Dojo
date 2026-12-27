@@ -200,7 +200,7 @@ $('train').onclick=train;
 $('shuffle').onclick=()=>select(1+floor(Math.random()*46656));
 select(state.id);meters();
 const canvas=$('bird'),sky=$('sky'),bg=sky.getContext('2d');
-let W,H,unit,ground,ratio;
+let W,H,unit,ratio;
 const points=new Map();
 let gesture,dist=0;
 function gap(){const [a,b]=points.values();return Math.hypot(a.x-b.x,a.y-b.y)}
@@ -288,7 +288,7 @@ function resize(){
  W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;
  ratio=min(2,devicePixelRatio||1,1800/max(W,H));
  for(let el of [sky,canvas]){el.width=Math.round(W*ratio);el.height=Math.round(H*ratio)}
- unit=min(H/3.95,W/4.9);ground=H*.5+1.34*unit;
+ unit=min(H/3.95,W/4.9);
  landscape()
 }
 new ResizeObserver(resize).observe($('stage'));resize();
@@ -324,7 +324,7 @@ function initGL(){
  uniform vec3 origin,radii;
  uniform vec2 screen;
  uniform float taper;
- varying vec3 normal;
+ varying mediump vec3 normal;
  void main(){
   float k=1.0+taper*p.y;
   vec3 q=p*vec3(k,1.0,k);
@@ -334,7 +334,7 @@ function initGL(){
  }`);
  add(gl.FRAGMENT_SHADER,`
  precision mediump float;
- varying vec3 normal;
+ varying mediump vec3 normal;
  uniform vec3 pigment;
  uniform float glow;
  void main(){
@@ -387,7 +387,10 @@ function shape(m,color,x,y,z,w,h,d,rx=0,ry=0,rz=0,taper=0){
 function finish(){
  if(gl)return;
  ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,W,H);
+ // The platform is always under the feet, including the far foot.
+ const stageParts=boxes.splice(0,9);
  boxes.sort((a,b)=>a.v[11]-b.v[11]);
+ boxes.unshift(...stageParts);
  for(let {v,color,w,h,d,filter} of boxes){
   let a=0,b=0,c=0;
   for(let j=0;j<3;j++){
@@ -502,7 +505,7 @@ function plot(){
 }
 let time0=performance.now(),lastUpdate=0,lastSave=0;
 function frame(now){
- const dt=clamp((now-time0)/1000,0,.1);time0=now;
+ const dt=clamp((now-time0)/1000,0,.25);time0=now;
  if(!$('helpPanel').hidden){requestAnimationFrame(frame);return}
  t+=dt;tick(dt);joy=max(0,joy-dt*1.3);eating=max(0,eating-dt*.6);
  rest=clamp(rest+(state.nap?1:-1)*dt*2.5,0,1);
